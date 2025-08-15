@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dogclub Stop Clock — Web (Fresh Build)</title>
+  <meta name="description" content="เกมหยุดเวลา ธีม Dogclub Petshop · Space/Enter เริ่ม/หยุด · ตั้งค่ารางวัล · โลโก้ตรงกลางเหนือเวลา · ปลอดภัยต่อ permissions policy" />
+  <style>
+    :root{
+      --bg:#CFEAFF; --dot1:rgba(255,255,255,.55); --dot2:rgba(255,255,255,.35);
+      --primary:#FF7E6B; --primary-dark:#E86B58; --accent:#FFC857;
+      --text:#2B2B2B; --muted:#7f7b76; --card:#fff;
+      --win:#22C55E; --mid:#3B82F6; --danger:#EF4444; --ok:#10B981; --warn:#F59E0B;
+    }
+    html,body{height:100%;margin:0;font-family:ui-rounded,system-ui,"Noto Sans Thai",Segoe UI,Roboto,Arial,sans-serif;}
+    body{
+      background:var(--bg);
+      background-image:
+        radial-gradient(circle at 16px 16px, var(--dot1) 6px, transparent 7px),
+        radial-gradient(circle at 56px 56px, var(--dot2) 6px, transparent 7px),
+        radial-gradient(ellipse 12px 6px at 24px 56px, rgba(255,255,255,.28) 30%, transparent 32%),
+        radial-gradient(ellipse 12px 6px at 72px 16px, rgba(255,255,255,.22) 30%, transparent 32%);
+      background-size:88px 88px;
+    }
+    .wrap{min-height:100%;display:grid;place-items:center;padding:18px}
+    .card{position:relative;width:min(960px,96vw);background:var(--card);border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.12);overflow:hidden}
+    #confetti{position:absolute;inset:0;pointer-events:none}
+
+    /* Header */
+    .header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e9edf3;background:linear-gradient(180deg,#fff,#E9F6FF)}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand .box{width:44px;height:44px;border-radius:12px;background:#fff url('dogclub-logo.png') center/contain no-repeat;box-shadow:inset 0 0 0 2px var(--primary);display:grid;place-items:center;color:var(--primary);font-weight:900}
+    .ttl{font-weight:900;letter-spacing:.2px}
+    .sub{font-size:.9rem;color:var(--muted)}
+    .sp{flex:1}
+    .gear{appearance:none;border:0;background:#FFE3DB;color:#9b5b52;border-radius:12px;padding:10px 12px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #f3c5b9}
+    .gear:active{transform:translateY(2px);box-shadow:0 2px 0 #f3c5b9}
+
+    /* Main area */
+    .main{padding:24px 20px 12px;display:grid;place-items:center}
+    .logo-center{text-align:center;margin:6px 0 12px}
+    .logo-center img{height:88px;width:auto;object-fit:contain}
+    .time{font-variant-numeric:tabular-nums;letter-spacing:1px;font-weight:900;font-size:clamp(56px,10vw,98px);color:#4a3f39;text-align:center}
+    .hint{color:var(--muted);text-align:center;margin-top:6px}
+    .actions{display:flex;gap:12px;justify-content:center;padding:16px 0 10px;flex-wrap:wrap}
+    .btn{appearance:none;border:0;border-radius:16px;padding:12px 16px;font-weight:900;cursor:pointer;background:var(--primary);color:#fff;box-shadow:0 6px 0 var(--primary-dark)}
+    .btn:active{transform:translateY(2px);box-shadow:0 3px 0 var(--primary-dark)}
+    .btn.secondary{background:#FFE3DB;color:#9b5b52;box-shadow:0 6px 0 #f3c5b9}
+    .btn.muted{background:#e5e7eb;color:#6b7280;box-shadow:none;cursor:not-allowed}
+    .result{text-align:center;font-weight:800;margin:10px 0 18px}
+
+    /* Footer */
+    .footer{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid #eef2f7;background:#fffdfb;color:#7a6f6b;font-size:.9rem;flex-wrap:wrap}
+    .pill{display:inline-block;border-radius:999px;padding:4px 8px;font-size:.8rem;font-weight:900;color:#fff}
+    .pill.big{background:var(--win)} .pill.mid{background:var(--mid)}
+    .status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .chip{border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:800}
+    .chip.ok{background:rgba(16,185,129,.12);color:var(--ok)}
+    .chip.warn{background:rgba(245,158,11,.12);color:var(--warn)}
+    .chip.bad{background:rgba(239,68,68,.12);color:var(--danger)}
+
+    /* Settings panel */
+    .panel{position:absolute;top:0;right:0;height:100%;width:min(380px,92vw);background:#fffaf6;border-left:1px dashed #f1e4db;box-shadow:-8px 0 18px rgba(0,0,0,.06);transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
+    .panel.open{transform:translateX(0)}
+    .panel header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #f2e6dd}
+    .panel h3{margin:0;font-size:1rem}
+    .panel .close{appearance:none;border:0;background:#ffe3db;color:#9b5b52;border-radius:10px;padding:6px 10px;font-weight:800;cursor:pointer}
+    .panel .body{padding:14px}
+    .row{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+    .row label{font-size:.9rem;color:#6f635f}
+    .row input,.row textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid #eadcd2;background:#fff;font-family:inherit}
+    .help{font-size:.85rem;color:#8b7f79}
+    .tests{font-size:.82rem;color:#374151;margin-top:6px;white-space:pre-line}
+
+    /* Center when fullscreen */
+    :fullscreen .wrap, :-webkit-full-screen .wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:0}
+    :fullscreen .card, :-webkit-full-screen .card{width:min(960px,92vw);max-height:92vh;margin:auto;box-shadow:0 12px 34px rgba(0,0,0,.18)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <canvas id="confetti"></canvas>
+
+      <!-- Header -->
+      <div class="header">
+        <div class="brand">
+          <div class="box" id="logoBox">🐾</div>
+          <div>
+            <div class="ttl">Dogclub Stop Clock</div>
+            <div class="sub">Space/Enter เริ่ม/หยุด · กด <b>S</b> เปิด/ปิดตั้งค่า</div>
+          </div>
+        </div>
+        <div class="sp"></div>
+        <button class="gear" id="toggleSettings">⚙️ ตั้งค่า</button>
+      </div>
+
+      <!-- Game area -->
+      <div class="main">
+        <div class="logo-center">
+          <img id="logoCenter" src="dogclub-logo.png" alt="Dogclub Logo">
+        </div>
+        <div class="time" id="time">0.00</div>
+        <div class="hint" id="tier">พร้อมเริ่ม… 🐶</div>
+        <div class="actions">
+          <button class="btn" id="toggleBtn">เริ่ม (Space/Enter)</button>
+          <button class="btn secondary" id="resetBtn">รีเซ็ต</button>
+          <button class="btn secondary" id="fullBtn" title="เต็มจอ">เต็มจอ</button>
+        </div>
+        <div class="result" id="result"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <div id="legend">รางวัล: <span class="pill big">ใหญ่</span> · <span class="pill mid">กลาง</span> · อื่นๆ = เล็ก</div>
+        <div class="status">
+          <span class="chip" id="chip-audio">Audio: …</span>
+          <span class="chip" id="chip-fs">Fullscreen: …</span>
+          <span class="chip" id="chip-store">Storage: …</span>
+          <span class="chip" id="chip-tests">Tests: …</span>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <aside class="panel" id="panel">
+        <header>
+          <h3>⚙️ ตั้งค่ารางวัล</h3>
+          <button class="close" id="closePanel">ปิด</button>
+        </header>
+        <div class="body">
+          <div class="row">
+            <label>ปัดทศนิยม:</label>
+            <input id="decimals" type="number" min="0" max="3" value="2" />
+            <div class="help">ค่าเริ่มต้น 2 ตำแหน่ง (เช่น 5.55)</div>
+          </div>
+          <div class="row">
+            <label>เวลารางวัลใหญ่ (คั่นด้วยคอมมา):</label>
+            <input id="bigTimes" placeholder="เช่น 5.55, 3.33" value="5.55" />
+          </div>
+          <div class="row">
+            <label>ช่วงเวลารางวัลกลาง (รูปแบบ a-b คั่นด้วยคอมมา):</label>
+            <textarea id="midRanges" rows="3">5.53-5.54, 5.56-5.58</textarea>
+          </div>
+          <div class="row">
+            <button class="btn" id="saveCfg">บันทึกการตั้งค่า</button>
+            <button class="btn secondary" id="resetCfg">ค่าเริ่มต้น</button>
+          </div>
+          <div class="help">บันทึกในเบราว์เซอร์ (localStorage) ถ้าอนุญาต · ปุ่มลัด <b>S</b> สลับเปิด/ปิดหน้านี้</div>
+          <div class="tests" id="testsOutput"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ===== Helpers =====
+    const $ = (s)=>document.querySelector(s);
+    const timeEl=$('#time'), tierEl=$('#tier'), resultEl=$('#result');
+    const toggleBtn=$('#toggleBtn'), resetBtn=$('#resetBtn'), fullBtn=$('#fullBtn');
+    const legendEl=$('#legend'); const card=$('#card');
+    const chipAudio=$('#chip-audio'), chipFs=$('#chip-fs'), chipStore=$('#chip-store'), chipTests=$('#chip-tests');
+
+    // Center logo fallback: ถ้าโหลดไม่ได้ให้ซ่อนไว้
+    const centerLogo = document.getElementById('logoCenter');
+    centerLogo.onerror = () => { centerLogo.style.display='none'; };
+
+    // Detect fullscreen capability
+    function canFullscreen(){ return !!(document.fullscreenEnabled && document.documentElement?.requestFullscreen); }
+    function setChip(el, state, label){ el.className='chip ' + (state===true?'ok': state==='warn'?'warn':'bad'); el.textContent=label; }
+
+    // Safe storage
+    function storageAvailable(){ try{ const k='__t_'+Math.random(); localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; }catch(e){ return false; } }
+    const HAS_STORAGE = storageAvailable();
+    const DEFAULT_CFG = { decimals:2, bigTimes:[5.55], midRanges:[[5.53,5.54],[5.56,5.58]] };
+    function loadCfg(){ try{ if(!HAS_STORAGE) return {...DEFAULT_CFG}; const raw=localStorage.getItem('dogclub-stopclock-config'); if(!raw) return {...DEFAULT_CFG}; const o=JSON.parse(raw); return { decimals: typeof o.decimals==='number'?o.decimals:2, bigTimes: Array.isArray(o.bigTimes)? o.bigTimes.map(Number).filter(n=>!Number.isNaN(n)):[5.55], midRanges: Array.isArray(o.midRanges)? o.midRanges.map(r=>[Number(r[0]),Number(r[1])]).filter(r=>r.every(v=>!Number.isNaN(v))):[[5.53,5.54],[5.56,5.58]] }; }catch(e){ return {...DEFAULT_CFG}; } }
+    function saveCfg(cfg){ try{ if(HAS_STORAGE) localStorage.setItem('dogclub-stopclock-config', JSON.stringify(cfg)); }catch(e){} }
+    let CFG = loadCfg();
+
+    // Settings panel
+    const panel=$('#panel'), toggleSettingsBtn=$('#toggleSettings'), closePanelBtn=$('#closePanel');
+    const decimalsEl=$('#decimals'), bigTimesEl=$('#bigTimes'), midRangesEl=$('#midRanges'), saveCfgBtn=$('#saveCfg'), resetCfgBtn=$('#resetCfg');
+    function syncForm(){ decimalsEl.value=CFG.decimals; bigTimesEl.value=CFG.bigTimes.join(', '); midRangesEl.value=CFG.midRanges.map(r=>`${r[0]}-${r[1]}`).join(', '); legendEl.innerHTML=`รางวัล: <span class="pill big">ใหญ่</span> (${bigTimesEl.value||'—'}) · <span class="pill mid">กลาง</span> (${midRangesEl.value||'—'}) · อื่นๆ = เล็ก`; }
+    function parseBigTimes(str){ return (str||'').split(',').map(s=>s.trim()).filter(Boolean).map(Number).filter(n=>!Number.isNaN(n)); }
+    function parseMidRanges(str){ const out=[]; (str||'').split(',').forEach(c=>{ const s=c.trim(); if(!s) return; const mm=s.split('-').map(Number); if(mm.length===2){ const [a,b]=mm; if(!Number.isNaN(a)&&!Number.isNaN(b)) out.push([Math.min(a,b),Math.max(a,b)]); }}); return out; }
+    saveCfgBtn.addEventListener('click',()=>{ CFG={ decimals:Math.max(0,Math.min(3,parseInt(decimalsEl.value||'2',10))), bigTimes:parseBigTimes(bigTimesEl.value), midRanges:parseMidRanges(midRangesEl.value) }; saveCfg(CFG); syncForm(); toast('✅ บันทึกการตั้งค่าแล้ว'); });
+    resetCfgBtn.addEventListener('click',()=>{ CFG={...DEFAULT_CFG}; saveCfg(CFG); syncForm(); toast('↩️ คืนค่าเริ่มต้น'); });
+
+    // Timer + Audio (safe gating)
+    let running=false, startTs=0, rafId=null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audio = { ctx:null, master:null, enabled:false };
+    function ensureAudio(){ if(audio.enabled) return; try{ if(!AudioCtx) throw new Error('NoAudio'); audio.ctx = new AudioCtx(); audio.master = audio.ctx.createGain(); audio.master.gain.value=0.7; audio.master.connect(audio.ctx.destination); audio.enabled=true; setChip(chipAudio,true,'Audio: On'); }catch(e){ audio.enabled=false; setChip(chipAudio,false,'Audio: Off'); } }
+    function beep({freq=880,dur=0.12,type='sine',vol=0.3}){ if(!audio.enabled) return; const t=audio.ctx.currentTime, osc=audio.ctx.createOscillator(), g=audio.ctx.createGain(); osc.type=type; osc.frequency.setValueAtTime(freq,t); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); osc.connect(g).connect(audio.master); osc.start(t); osc.stop(t+dur+0.02); }
+    function fanfare(){ [523,659,784,988].forEach((f,i)=>setTimeout(()=>beep({freq:f,dur:0.15,type:'triangle',vol:0.35}), i*120)); }
+    function chime(){ [740,660].forEach((f,i)=>setTimeout(()=>beep({freq:f,dur:0.12,type:'square',vol:0.25}), i*100)); }
+    function pop(){ beep({freq:420,dur:0.08,type:'sine',vol:0.2}); }
+
+    function fmt(sec,dec){ return sec.toFixed(dec); }
+    function tick(){ const e=(performance.now()-startTs)/1000; timeEl.textContent=fmt(e,CFG.decimals); rafId=requestAnimationFrame(tick); }
+
+    function classify(seconds){ const v=Number(seconds.toFixed(CFG.decimals)); if(CFG.bigTimes.some(t=>Number(t.toFixed(CFG.decimals))===v)) return 'big'; if(CFG.midRanges.some(([a,b])=> v>=Number(a.toFixed(CFG.decimals)) && v<=Number(b.toFixed(CFG.decimals)))) return 'mid'; return 'small'; }
+
+    // Confetti
+    const canvas=document.getElementById('confetti'); const ctx=canvas.getContext('2d'); let confetti=[],cRAF=null;
+    function size(){ canvas.width=card.clientWidth; canvas.height=card.clientHeight; }
+    if('ResizeObserver' in window){ new ResizeObserver(size).observe(card); } else { window.addEventListener('resize', size); }
+    function makeConfetti(n=200){ confetti = Array.from({length:n},()=>({ x:Math.random()*canvas.width, y:-10-Math.random()*canvas.height*0.3, r:3+Math.random()*5, vx:-1+Math.random()*2, vy:2+Math.random()*3, rot:Math.random()*Math.PI, vr:-0.1+Math.random()*0.2 })); }
+    function draw(){ ctx.clearRect(0,0,canvas.width,canvas.height); for(const p of confetti){ p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; if(p.y>canvas.height+20) p.y=-10; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=['#FF7E6B','#FFC857','#7BD8B0','#4EA8DE','#F7A9A8'][Math.floor(Math.random()*5)]; ctx.fillRect(-p.r,-p.r,p.r*2,p.r*2); ctx.restore(); } cRAF=requestAnimationFrame(draw); }
+    function celebrate(){ cancelAnimationFrame(cRAF); makeConfetti(220); draw(); setTimeout(()=>{ cancelAnimationFrame(cRAF); ctx.clearRect(0,0,canvas.width,canvas.height); }, 2400); }
+
+    // Controls
+    function start(){ if(running) return; ensureAudio(); if(audio.ctx && audio.ctx.state==='suspended') audio.ctx.resume(); running=true; startTs=performance.now(); resultEl.textContent=''; tierEl.textContent='ไปกันเล้ย! 🐾'; toggleBtn.textContent='หยุด'; beep({freq:540,dur:0.09,type:'square',vol:0.25}); tick(); }
+    function stop(){ if(!running) return; running=false; cancelAnimationFrame(rafId); const e=(performance.now()-startTs)/1000; const v2=Number(e.toFixed(CFG.decimals)); timeEl.textContent=fmt(e,CFG.decimals); toggleBtn.textContent='เริ่ม (Space/Enter)'; const t=classify(e); if(t==='big'){ resultEl.style.color='var(--win)'; resultEl.textContent=`🎉 ${v2.toFixed(CFG.decimals)} วินาที — รางวัลใหญ่!`; tierEl.textContent='BIG PRIZE! ✨'; fanfare(); celebrate(); } else if(t==='mid'){ resultEl.style.color='var(--mid)'; resultEl.textContent=`ใกล้มาก! ${v2.toFixed(CFG.decimals)} วินาที — รางวัลกลาง 🐾`; tierEl.textContent='เกือบได้แล้ว!'; chime(); } else { resultEl.style.color='var(--text)'; resultEl.textContent=`${v2.toFixed(CFG.decimals)} วินาที — รางวัลเล็ก`; tierEl.textContent='สู้ต่อ!'; pop(); } }
+    function reset(){ running=false; cancelAnimationFrame(rafId); timeEl.textContent=Number(0).toFixed(CFG.decimals); resultEl.textContent=''; tierEl.textContent='พร้อมเริ่ม… 🐶'; toggleBtn.textContent='เริ่ม (Space/Enter)'; ctx.clearRect(0,0,canvas.width,canvas.height); }
+    toggleBtn.addEventListener('click', ()=> running?stop():start());
+    resetBtn.addEventListener('click', reset);
+
+    // Fullscreen - safe gate
+    function updateFullscreenUI(){ const ok=canFullscreen(); if(!ok){ fullBtn.classList.add('muted'); fullBtn.disabled=true; fullBtn.title='Fullscreen ถูกบล็อคโดยเบราว์เซอร์/เพจนี้'; setChip(chipFs,'warn','Fullscreen: Blocked'); } else { fullBtn.classList.remove('muted'); fullBtn.disabled=false; setChip(chipFs,true,'Fullscreen: On'); } }
+    fullBtn.addEventListener('click', ()=>{ if(!canFullscreen()) return; const el=document.documentElement; try{ if(!document.fullscreenElement){ el.requestFullscreen(); } else { document.exitFullscreen(); } }catch(err){ setChip(chipFs,'warn','Fullscreen: Blocked'); } });
+
+    // Keyboard
+    window.addEventListener('keydown', (e)=>{ if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); running?stop():start(); } if(e.code==='KeyR') reset(); if(e.code==='KeyS'){ e.preventDefault(); togglePanel(); } }, {passive:false});
+
+    // Panel toggle
+    function setPanel(open){ panel.classList.toggle('open', open); try{ if(HAS_STORAGE) localStorage.setItem('dogclub-stopclock-settings-open', open?'1':'0'); }catch(e){} }
+    function togglePanel(){ setPanel(!panel.classList.contains('open')); }
+    toggleSettingsBtn.addEventListener('click', togglePanel);
+    closePanelBtn.addEventListener('click', ()=> setPanel(false));
+
+    // Tiny toast
+    let toastTimer=null; function toast(msg){ resultEl.textContent=msg; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ if(resultEl.textContent===msg) resultEl.textContent=''; }, 1400); }
+
+    // Self-tests
+    function assert(name, cond){ return {name, pass:!!cond}; }
+    function runTests(){
+      const tests=[];
+      const cfgA={decimals:2,bigTimes:[5.55],midRanges:[[5.53,5.54],[5.56,5.58]]};
+      const classifyA=(sec)=>{ const v=Number(sec.toFixed(cfgA.decimals)); if(cfgA.bigTimes.some(t=>Number(t.toFixed(cfgA.decimals))===v)) return 'big'; if(cfgA.midRanges.some(([a,b])=>v>=Number(a.toFixed(cfgA.decimals))&&v<=Number(b.toFixed(cfgA.decimals)))) return 'mid'; return 'small'; };
+      tests.push(assert('A1 big @ 5.55', classifyA(5.55)==='big'));
+      tests.push(assert('A2 mid @ 5.54', classifyA(5.54)==='mid'));
+      tests.push(assert('A3 mid @ 5.56', classifyA(5.56)==='mid'));
+      tests.push(assert('A4 small @ 5.52', classifyA(5.52)==='small'));
+      const cfgB={decimals:1,bigTimes:[5.6],midRanges:[]};
+      const classifyB=(sec)=>{ const v=Number(sec.toFixed(cfgB.decimals)); if(cfgB.bigTimes.some(t=>Number(t.toFixed(cfgB.decimals))===v)) return 'big'; return 'small'; };
+      tests.push(assert('B1 rounding 1dp: 5.55 -> 5.6 big', classifyB(5.55)==='big'));
+      const bt=parseBigTimes('5.55, 3.33'); tests.push(assert('Parse bigTimes', bt.length===2 && bt[0]===5.55 && bt[1]===3.33));
+      const mr=parseMidRanges('5.0-5.2, 6 - 7'); tests.push(assert('Parse midRanges', mr.length===2 && mr[0][0]===5 && mr[0][1]===5.2 && mr[1][0]===6 && mr[1][1]===7));
+      const all=tests.every(t=>t.pass); document.getElementById('testsOutput').textContent=tests.map(t=>`${t.pass?'✅':'❌'} ${t.name}`).join('\\n'); setChip(chipTests, all, 'Tests: '+(all?'OK':'Fail')); console.log('[StopClock Tests]\\n'+tests.map(t=>`${t.pass?'OK':'NG'} - ${t.name}`).join('\\n'));
+    }
+
+    // Init
+    function init(){ syncForm(); size(); runTests(); setChip(chipStore,'warn', HAS_STORAGE?'Storage: Persistent':'Storage: Session'); setChip(chipAudio,'warn','Audio: Tap to enable'); updateFullscreenUI(); }
+    init();
+  </script>
+</body>
+</html>
